@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Fonts, libraries and title -->
+  <title> Doodle Pop</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="pencil.jpeg" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+  <link href="../style.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.js"></script>
+  <!-- Styling including all CSS -->
+  <style>
+    /* Timer counter formatting */
+    #counter{
+      font-size: 40px;
+      font-weight: bold;
+    }
+    /* General formatting for whole game including font choice */
+    body {
+      font-family: 'Montserrat', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      height: 100vh;
+      justify-content: center;
+      overflow: hidden;
+      max-width: 100vw;
+    }
+    /* Containers for messaging & main canvas area */
+    .side-container{
+    display: flex;
+    flex-direction: column; 
+    width: 200px;
+      gap:5px;
+    }
+    .main-container{
+      display:flex;
+      flex-direction: row;
+      justify-content: center;
+      gap: 20px;
+      max-width: 100%;
+      overflow: hidden;
+      flex-wrap: wrap;
+      justify-content: space-around;
+    }
+    .canvas-and-tools{
+      display:flex;
+      flex-direction: column;
+      align-items: center;
+      margin-right: 20px;
+      max-width: 100%;
+      gap: 5px;
+    }
+    /* Timer counter formatting */
+    #themeButton {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      padding: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #008080;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+     /* Drawing tools */
+    #colourtools, #pen-width-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 0.1px; /* Add space between the tools and the canvas */
+    }
+
+    .centered-content {
+      display: flex;
+      flex-direction: column; /* Stack vertically */
+      justify-content: center;
+      align-items: center;
+    }
+    .hidden {
+      display: none;
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    #canvas-container {
+      position: relative; 
+      border: 5px solid red;
+      padding: 2px;
+      margin: 2px;
+      background-color: white;
+      width: fit-content;
+      z-index: 3;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .side-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2; 
+    }
+
+    #nmebox {
+      background-color: turquoise;
+      padding: 3px;
+      position: relative;
+      font-size: 15px;
+    }
+    #nmebox input {
+      margin-left: 10px;
+    }
+    #nmebox p {
+      margin-bottom: 10px;
+    }
+
+     /* Annotating buttons */
+    .clrbutton {
+      z-index:2;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    #bluebtn {
+      background-color: #250eed;  /* Blue */
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    #redbtn {
+      background-color: #ff0d00;  /* Red */
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    #greenbtn {
+      background-color: #80b354;  /* Green */
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+
+    #blackbtn {
+      background-color: #050a00;  /* Black */
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #000;
+      cursor: pointer;
+    }
+    .clrbutton:hover .clrbtn:hover{
+        transform: scale(1.1);  /* Enlarge slightly on hover */
+    }
+
+    #pen-width-container{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px;
+      z-index:2;
+    }
+    #pen-width {
+      width: 200px; 
+      height: 5px; /* Thickness of the slider */
+      background: #ddd; /* Slider track background color */
+      outline: none; /* Remove focus outline */
+      border-radius: 5px; /* Rounded track edges */
+    }
+     /* Theme selections */
+    #themeselect {
+      position: absolute;
+      top: 50px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 9;
+      visibility: hidden;
+      background-color: #008080
+    }
+
+    #themeButton {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      padding: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      background-color: #008080;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+     /* Messaging & Guessing UI */
+    #gridBox{
+     display: grid;
+     height: 300px;
+     border:5px solid #850039;
+     grid-template-rows: auto 10%;
+    font-family: Montserrat;
+      width: 300px
+    }
+    #output {
+     font-size: 20px;
+     overflow-y: scroll;
+     background-color: #b3ffad;
+    color: #250971;
+     border: inherit;
+    font-family: Montserrat
+    }
+    #cli {
+     font-size: 20px;
+     border: inherit;
+    font-family: Montserrat;
+      background-color: #45967e;
+      color: #ffea00;
+      display: flex;
+      flex-direction: row;
+    }
+  #table {
+    position: absolute;
+    justify-content: center;
+    align-items: center;
+    margin-top: 370px;
+    z-index: 10;
+    visibility: hidden; /* Default state */
+  }
+
+  /* Use display toggle logic in JS as well */
+  .hidden {
+    visibility: hidden;
+  }
+
+    #gridBox2{
+     display: grid;
+     height: 300px;
+     border:5px solid #850039;
+     grid-template-rows: auto 10%;
+    font-family: Montserrat;
+      width: 300px
+    }
+    #output2 {
+     font-size: 20px;
+     overflow-y: scroll;
+     background-color: #FFA756; 
+     border: inherit;
+    font-family: Montserrat
+    }
+    #cli2 {
+     font-size: 20px;
+     border: inherit;
+    font-family: Montserrat;
+      background-color: #9D00FF; 
+      color: #FFFFFF; /* White text color */
+      display: flex;
+      flex-direction: row;
+    }
+
+    #colourtools, #pen-width-container{
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px
+    }
+
+     /* Prompt button and interface */
+    #requestbtn {
+      background-color: purple;
+      color: white;
+      font-family: Montserrat;
+    }
+
+    #prompts {
+      background-color: yellow;
+      padding: 8px;
+      border: 4px solid purple;
+      text-align: center;
+      margin-bottom: 20px
+      font-size: 60px;
+    }
+     /* Leaderboard table */
+    table, th, td {
+      border: 1px solid;
+      border-color: black;
+    }
+
+    .row-1 {
+      background-color: gold;
+      color: black;
+    }
+    .row-2 {
+      background-color: silver;
+      color: black;
+    }
+    .row-3 {
+      background-color: #cd7f32;
+      color: white;
+    }
+
+    .rowN{
+      background-color: #d7ffc2
+      color: black;
+    }
+
+  </style>
+</head>
+<body class="centred-content">
+  <!--Theme Menu-->
+  <button id="themeButton" onclick="toggleColourTools()">Theme</button>
+  <div id="themeselect">
+    <button onclick= "changeTheme('#93e6a9')"> Green </button>
+    <button onclick= "changeTheme('#FFFFE0')"> Yellow </button>
+    <button onclick= "changeTheme('#FFB6C1')"> Red </button>
+    <button onclick= "changeTheme('#008080')"> Teal </button>
+    <button onclick= "changeTheme('#FFB6C1')"> Pink </button>
+    <button onclick="changeTheme('#000000')" > Dark </button>
+    <button onclick="changeTheme('#FFFFFF')" > Light </button>
+  </div>
+  <div id="nmebox">
+    <p id="users"> </p>
+    <h2> Welcome to Doodle Pop!</h1>
+    <div id="instructs">
+      <!--Instructions begin here-->
+    <p> <i> The internet's most loved drawing game!</i> </p>
+    <p> This game has been designed to be easy to play, for people of all ages, while ensuring a competitive element. There a few simple steps to enjoy this fabulous, fun and family-friendly game:
+      <ol>
+      <li>Enter your username on this page to get started. You can also select a different colour theme at any time after this page. Click the top right ‘Theme’ button.</li>
+      <li>Join an open room or create a new room for you and your friends.</li>
+      <li>You will be taken to the game. Here, there are a number of different tools:
+        <ul>
+      <li>The canvas: this is where you can view or draw, where needed. This is marked by the red border around it.</li>
+      <li>The drawing tools: when you can draw you can choose from a number of colours, a canvas wipe eraser and different pen widths.</li>
+      <li>The timer & prompt card: at the start of the round, as drawer, you can draw a prompt card and when this is drawn, a 60 seconds timer will begin.</li>
+      <li>The green messaging box: you can use this to message all users in the same game room as you.</li>
+      <li>The orange guessing box: you can use this to insert a guess, which will be marked automatically. You can view others’ guesses, to see which are failed attempts, to help you in your guesses.</li>
+      <li>The view/hide leader board button: by pressing this you toggle between the leader board table and the message & guess interfaces. You can do this at any time.</li>
+        </ul>
+      </li>
+      <li>Have fun!</li>
+         </div>
+      <h3>How you will be marked:</h3>
+      <p>Correct guesses will be awarded with points based on the time taken to make a correct guess. So, hurry – quick response times will be rewarded. The quicker you are to guess, the more points you will score. There is a maximum of 100 points available for each game.</p>
+      <h3>To leave the game:</h3>
+      <p>Simply close the tab. Once all users have left, the game will be deleted along with the users and their scores.<p>
+        <!--Instructions end-->
+      </p>
+    <!--Setting username interface-->
+        <h2> Select your game name below & get started.</h2>
+    <input id="nameset" type="text" placeholder="Enter your game name">
+    <input type="button" onclick="resetName()" value="Update name">
+  </div>
+  <!--Lobby-->
+  <div id="lobby" class="hidden">
+    <h1>Let's get you connected.</h1>
+    <p> Here, you can join a room with your friends by simply entering its name - perfect for getting the gang together for a private game. Want to meet new people and enjoy a bit of competitive sketching? Just hop into a random public room, where you'll team up with fellow doodlers from all over. Feeling like the game master? You can even create your own room, public or private, and set the stage for endless fun.
+      Get your markers ready, your guessing game on point, and let’s start doodling!
+</p>
+    <!--Lobby buttons - allow users to make a room selection -->
+    <h3>Join a room</h3>
+    <input type="text" id="roomNameENT" placeholder="Enter room name">
+    <button id="joinknown" onclick='joinKnown()'>Join</button>
+    <h3> Join a random room </h3>
+    <button id="randomrm" onclick='joinRandom()'> Join a random room</button>
+    <h3>Create a room</h3>
+    <input type="text" id="roomNameCreate" placeholder="Name your room">
+    <label for="privsettings">Privacy</label>
+    <select id="privsettings">
+      <option value="Private">Private</option>
+      <option value="Public">Public</option>
+    </select>
+    <button id="createroom" onclick='createRoom()'>Create</button>
+    <br>
+  </div>
+  <!--Main interface-->
+  <div class="main-container"> 
+<div class="canvas-and-tools">
+  <div id="colourtools" class="hidden">
+    <!--Pen colours/tools-->
+    <button class="clrbutton" id="bluebtn" onclick='changeColour("#250eed")'>  </button>
+    <button class="clrbutton" id="redbtn" onclick='changeColour("#ff0d00")'>  </button>
+    <button class="clrbutton" id="greenbtn" onclick='changeColour("#80b354")'>  </button>
+    <button class="clrbutton" id="blackbtn" onclick='changeColour("#050a00")'>  </button>
+    <img src="clear.png" class="clrbtn" id="clearbtn" width=30px height=30px onclick="goBack()"> </img>
+  </div>
+  <!--Pen width-->
+  <div id="pen-width-container" class="hidden">
+    <label for="pen-width">Pen Width:</label>
+    <input type="range" id="pen-width" min="1" max="20" value="5" step="1" oninput="changeWidth(this.value)">
+  </div>
+<div class="side-container"> </div>
+  <!--Side stuff including leaderboard, message box and guess box-->
+  <div class="centered-content">
+  <div id="table" class="hidden" > </div>
+  <button id="tablebtn" class="hidden" onclick="getScores()">View/hide leaderboard </button> 
+  </div>
+  <div id='gridBox' class="hidden">
+    <div id='output' class="hidden"></div>
+    <div id='cli' class="hidden" contenteditable="true" onkeyup="checkInput(event)"></div>
+  </div>
+  <div id='gridBox2' class="hidden">
+    <div id='output2' class="hidden"></div>
+    <div id='cli2' class="hidden" contenteditable="true" onkeyup="checkGuess(event)"></div>
+  </div>
+</div>
+    <!--Timer, select prompt and canvas-->
+  <div class="centered-content" >
+    <div id="counter" class="hidden"> </div>
+    <button id="requestbtn" class="hidden" onclick='requestPrompt()'> Click here to draw a card! </button>
+    <h1> <div id= 'prompts' class="hidden" ></div> </h1>
+  <div id="canvas-container" class="hidden"></div>
+  </div>
+  </div>
+
+
+
+  <script>
+    var socket = io();
+    var user;
+    var clrpen = "#050a00"; // Default pen colour
+    var wht = 5;
+    var currentRoom = "";
+    var audio = new Audio('timeover2.mp3');
+    var winsound = new Audio('completesound.wav')
+    var correct = false
+
+    // code to change theme
+    function toggleColourTools() {
+      const themeselect = document.getElementById('themeselect');
+      if (themeselect.style.visibility === 'hidden') {
+        themeselect.style.visibility = 'visible';
+      } else {
+        themeselect.style.visibility = 'hidden';
+      }
+    }
+    //mechanism to clear the canvas for the client but all other users via server
+    function goBack(){
+      clear()
+      socket.emit("clear")
+    }
+    
+    socket.on("clear", function(){
+      clear()
+    })
+// reset name on client, send to server
+    function resetName() {
+      user = document.getElementById("nameset").value;
+      socket.emit("set username", user);
+      document.getElementById("lobby").classList.remove("hidden");
+      document.getElementById("nmebox").classList.add("hidden");
+    }
+// new round request received, reset timer and drawer UI
+    socket.on("newRounREC", function(data){
+      clearTimeout(timerId)
+      drawer = data.newDrawer; // Assign the new drawer
+      resetUIForDrawer();
+    });
+
+    // Helper function to reset the UI based on the drawer status
+    function resetUIForDrawer() {
+      if (user === drawer) {
+        document.getElementById("colourtools").classList.remove('hidden');
+        document.getElementById("pen-width-container").classList.remove('hidden');
+        document.getElementById('prompts').classList.remove('hidden');
+        document.getElementById('requestbtn').classList.remove('hidden');
+        document.getElementById('counter').classList.remove('hidden');
+      } else {
+        document.getElementById("colourtools").classList.add('hidden');
+        document.getElementById("pen-width-container").classList.add('hidden');
+        document.getElementById('prompts').classList.add('hidden');
+        document.getElementById('requestbtn').classList.add('hidden');
+        document.getElementById('counter').classList.add('hidden');
+      }
+    }
+
+    function resetRound() {
+      // Emit event to select a new drawer and reset the round
+      socket.emit('newRound', { roomName: currentRoom });
+    }
+
+
+    // Ensure that the showCanvas function calls resetUIForDrawer() initially
+    function showCanvas() {
+      resetUIForDrawer(); // Set initial UI state for the current drawer
+      setup();
+    }
+
+    // Adjust the "Drawer" listener to update the drawer and UI accordingly
+    socket.on("Drawer", function(name) {
+      drawer = name;
+      clear()
+      resetUIForDrawer();
+    });
+
+//Send room create request to server
+    function createRoom() {
+      const roomName = document.getElementById("roomNameCreate").value;
+      const privsettings = document.getElementById("privsettings").value;
+      socket.emit('createRoom', roomName, privsettings);
+      socket.on("Drawer", function(name){
+        drawer = name
+      })
+    }
+// Get scores from server and display in table on interface, which is toggled
+    function getScores() {
+      socket.emit('getHighScores');
+        const table = document.getElementById('table');
+      const bx = document.getElementById('gridBox');
+      const bx2 = document.getElementById('gridBox2');
+        if (table.style.visibility === 'hidden') {
+          table.style.visibility = 'visible';
+          bx.style.visibility = 'hidden';
+          bx2.style.visibility = 'hidden';
+        } else {
+          table.style.visibility = 'hidden';
+          bx.style.visibility = 'visible';
+          bx2.style.visibility = 'visible';
+        }
+      }
+    socket.on('highScores', function(t) {
+      document.getElementById("table").innerHTML = t;
+
+    });
+
+
+
+// Join a known room
+    function joinKnown() {
+      const roomName = document.getElementById("roomNameENT").value;
+      socket.emit('joinRoom', roomName);
+    };
+// Theme change
+    function changeTheme(clrselected) {
+        document.body.style.backgroundColor = clrselected;
+
+
+        if (clrselected === "#000000" || clrselected === "#050a00") {
+            document.body.style.color = '#FFFFFF'; 
+        } else {
+            document.body.style.color = '#000000'; 
+        } 
+    }
+// Join random room - send to server
+    function joinRandom() {
+      socket.emit('joinRandom');
+    }
+// Room created/joined by server - feedback on client, room creation & join
+    socket.on("createRoomSuccess", function (roomName) {
+      currentRoom = roomName;
+      showCanvas();
+    });
+
+    socket.on("joinRoomSuccess", function (roomName) {
+      currentRoom = roomName;
+      showCanvas();
+    });
+
+//Showing the gameplay including canvas and features, visibility set as appropriate
+    function showCanvas() {
+      resetUIForDrawer()
+      socket.on("Drawer", function(name){
+        drawer = name;
+        if (user === drawer) {
+          document.getElementById("colourtools").classList.remove('hidden');
+          document.getElementById("pen-width-container").classList.remove('hidden');
+          document.getElementById('prompts').classList.remove('hidden');
+      document.getElementById('requestbtn').classList.remove('hidden');
+          document.getElementById('counter').classList.remove('hidden');
+        } else {
+          document.getElementById("colourtools").classList.add('hidden');
+          document.getElementById("pen-width-container").classList.add('hidden');
+          document.getElementById('prompts').classList.add('hidden');
+          document.getElementById('requestbtn').classList.add('hidden');
+          document.getElementById('counter').classList.add('hidden');
+        }
+      });
+
+      const canvasContainer = document.getElementById('canvas-container');
+      canvasContainer.classList.remove('hidden');
+      canvasContainer.style.display = 'block';
+      document.getElementById("lobby").classList.add('hidden');
+      document.getElementById('gridBox').classList.remove('hidden');
+      document.getElementById('output').classList.remove('hidden');
+      document.getElementById('cli').classList.remove('hidden');
+      document.getElementById('gridBox2').classList.remove('hidden');
+      document.getElementById('output2').classList.remove('hidden');
+      document.getElementById('cli2').classList.remove('hidden');
+
+      document.getElementById('tablebtn').classList.remove('hidden');
+      document.getElementById('table').classList.remove('hidden');
+
+      setup(); 
+    }
+// Checking the input for messages, send to server 
+    function checkInput(e) {
+      var cli = document.getElementById('cli');
+      var output = document.getElementById('output');
+
+      if (e.key === "Enter") {
+        let command = cli.textContent; 
+        cli.innerHTML = "";
+        newmsg(command);
+        e.preventDefault();
+        console.log("ready to send1")
+      }
+    }
+//Checking the guess, send to server
+    function checkGuess(e) {
+      var cli = document.getElementById('cli2');
+      var output = document.getElementById('output2');
+
+      if (e.key === "Enter") {
+        let command = cli.textContent; 
+        cli.innerHTML = "";
+        tme = document.getElementById("counter").innerHTML; // Get the innerHTML of the counter element
+        newguess(command, tme); 
+        e.preventDefault();
+        console.log("ready to send1")
+      }
+    }
+// Receiving prompt from server
+    var p = document.getElementById('prompts')
+    socket.on("newPrompt", function(t) {
+      correct = false
+       document.getElementById('prompts').style.color = "black"
+      document.getElementById('prompts').innerHTML = t;
+      socket.emit('currentPrompt', t)
+      Timer()
+    });
+// requesting prompt from server
+    function requestPrompt(){
+      socket.emit('getPrompt')
+      document.getElementById("requestbtn").classList.add('hidden');
+    }
+// outputting text into message box 
+    function outputText(txt) {
+      var output = document.getElementById('output');
+      let newPara = document.createElement("p");
+      newPara.innerHTML = txt;
+      output.appendChild(newPara);
+      newPara.scrollIntoView();
+    }
+
+    // high scores received from server
+    socket.on("highScores", function(t) {
+      document.getElementById('table').innerHTML = t;
+    });
+
+    // answer feedback listener on the client
+    socket.on("answermark", function(correct, answer, name, guess, num) {
+      if (answer === true) {
+        clearTimeout(timerId)
+        winsound.play()
+        outputGuess2(name + " guessed correctly. The answer was: " + correct)
+
+        // Set correct flag to true
+        correct = true
+        document.getElementById('counter').innerHTML = "0"
+
+        // Hide the prompt card
+        document.getElementById('prompts').classList.add('hidden');
+
+        // Stop the timer by clearing the timeout
+        clearTimeout(timerId);
+
+        socket.emit("updateScore", name, num);
+
+        // Emit new round event to server
+        resetRound();
+      } else {
+        outputGuess2(name + ": " + guess.strike())
+      }
+    });
+
+    let timerId;
+//timer function
+    function Timer() {
+      var seconds = 60; // Reset the timer to 60 seconds
+      var counter = document.getElementById("counter");
+      // ticking from 60 to 0 and setting colour where needed
+      function tick() {
+        seconds--;
+        counter.style.color = seconds > 10 ? 'green' : 'red';
+        counter.innerHTML = (seconds < 10 ? "0" : "") + String(seconds);
+
+        if (!correct && seconds > 0) {
+          timerId = setTimeout(tick, 1000);
+        } else {
+          counter.innerHTML = "Time's up!";
+          audio.play();
+          document.getElementById("requestbtn").classList.remove('hidden');
+          outputGuess2("Correct answer was "+ p)
+          crct=document.getElementById('prompts').innerHTML
+            newguess(crct, 0)
+        }
+      }
+      tick();
+    }
+
+
+
+// outputting guess into interface
+    function outputGuess2(txt) {
+      var output = document.getElementById("output2")
+      let newPara = document.createElement("p"); // Changed to a regular "p" element
+      newPara.innerHTML = txt;
+      output.appendChild(newPara);
+      newPara.scrollIntoView();
+    }
+
+// sending inputs - guess + message - to the server
+     function newmsg(message) {
+       console.log("Ready to send")
+       socket.emit("newChat", message);
+     }
+
+    function newguess(guess, duration){
+      socket.emit("newGuess", guess, duration)
+      console.log("guess sent to server for scoring")
+    }
+
+
+    function setup() {
+      var canvas = createCanvas(1000, 600);
+      canvas.parent('canvas-container');
+      background(250);
+    }
+// storing drawer locally and updating this 
+    let drawer = ''; // Variable to store the current drawer's name
+
+    socket.on("Drawer", function(name) {
+      clearTimeout(timerId)
+      drawer = name; // Update drawer name whenever it changes
+    });
+
+    // checking if drawing is permitted
+    function draw() {
+      if (user !== drawer) {
+        return; // Exit the function if the current user is not the drawer
+      }
+
+      // Drawing logic goes here
+      if (mouseIsPressed) {
+        stroke(clrpen);         // Use current pen color
+        strokeWeight(wht);      // Use current pen width
+        line(pmouseX, pmouseY, mouseX, mouseY);
+
+        // Emit the drawing data to other players
+        socket.emit('newCo', {
+          x1: pmouseX,
+          y1: pmouseY,
+          x2: mouseX,
+          y2: mouseY,
+          color: clrpen,
+          weight: wht
+        });
+      }
+    }
+
+
+    socket.on("receive", function(message){
+  outputText(message);
+})
+// change pen stuff 
+    function changeColour(colour) {
+      clrpen = colour; // Update clrpen with the new color
+    }
+
+    function changeWidth(width) {
+      wht = width;
+    }
+
+// receive annotations
+    socket.on("coord", function (data) {
+      stroke(data.color);
+      strokeWeight(data.weight);
+      line(data.x1, data.y1, data.x2, data.y2);
+      });
+    
+  </script>
+</body>
+</html>
