@@ -80,16 +80,16 @@
     .centered-content {
       display: flex;
       flex-direction: column; /* Stack vertically */
-      justify-content: center;
+      justify-content: center;/* Centred content on the page */
       align-items: center;
     }
-    .hidden {
+    .hidden { /* Use to hide other sections of the program when not in use or for non drawer status */
       display: none;
       visibility: hidden;
       opacity: 0;
     }
 
-    #canvas-container {
+    #canvas-container { /* Contains canvas and the dimensions, position etc */
       position: relative; 
       border: 5px solid red;
       padding: 2px;
@@ -108,7 +108,7 @@
       z-index: 2; 
     }
 
-    #nmebox {
+    #nmebox { 
       background-color: turquoise;
       padding: 3px;
       position: relative;
@@ -121,7 +121,7 @@
       margin-bottom: 10px;
     }
 
-     /* Annotating buttons */
+     /* Annotating buttons for pen tools and erase */
     .clrbutton {
       z-index:2;
       width: 30px;
@@ -167,7 +167,7 @@
       cursor: pointer;
     }
     .clrbutton:hover .clrbtn:hover{
-        transform: scale(1.1);  /* Enlarge slightly on hover */
+        transform: scale(1.2);  /* Enlarge slightly on hover */
     }
 
     #pen-width-container{
@@ -250,7 +250,7 @@
   .hidden {
     visibility: hidden;
   }
-
+    /* Layout of guessing box */
     #gridBox2{
      display: grid;
      height: 300px;
@@ -275,7 +275,7 @@
       display: flex;
       flex-direction: row;
     }
-
+    /* Layout for pen and canvas tools */
     #colourtools, #pen-width-container{
       margin-bottom: 20px;
       display: flex;
@@ -289,7 +289,7 @@
       color: white;
       font-family: Montserrat;
     }
-
+    /* Prompt card interface and styling including font, bold, size  */
     #prompts {
       background-color: yellow;
       padding: 8px;
@@ -303,25 +303,6 @@
       border: 1px solid;
       border-color: black;
     }
-
-    .row-1 {
-      background-color: gold;
-      color: black;
-    }
-    .row-2 {
-      background-color: silver;
-      color: black;
-    }
-    .row-3 {
-      background-color: #cd7f32;
-      color: white;
-    }
-
-    .rowN{
-      background-color: #d7ffc2
-      color: black;
-    }
-
   </style>
 </head>
 <body class="centred-content">
@@ -434,16 +415,16 @@
 
 
   <script>
-    var socket = io();
-    var user;
+    var socket = io(); //declare socket = starts client-server 
+    var user; // declare user 
     var clrpen = "#050a00"; // Default pen colour
-    var wht = 5;
-    var currentRoom = "";
-    var audio = new Audio('timeover2.mp3');
-    var winsound = new Audio('completesound.wav')
-    var correct = false
+    var wht = 5; // default pen width
+    var currentRoom = ""; // declare current room variable
+    var audio = new Audio('timeover2.mp3'); // sound played after 60secs
+    var winsound = new Audio('completesound.wav') //sound played when user wins
+    var correct = false // set this originally to false
 
-    // code to change theme
+    // code to change visibility of the theme selection tool
     function toggleColourTools() {
       const themeselect = document.getElementById('themeselect');
       if (themeselect.style.visibility === 'hidden') {
@@ -475,7 +456,7 @@
       resetUIForDrawer();
     });
 
-    // Helper function to reset the UI based on the drawer status
+    // Helper function to reset the UI based on the drawer status, hiding elements where necessary
     function resetUIForDrawer() {
       if (user === drawer) {
         document.getElementById("colourtools").classList.remove('hidden');
@@ -493,7 +474,7 @@
     }
 
     function resetRound() {
-      // Emit event to select a new drawer and reset the round
+      // Emit event to select a new drawer and reset the round, sends this to server for action across all connected users
       socket.emit('newRound', { roomName: currentRoom });
     }
 
@@ -501,7 +482,7 @@
     // Ensure that the showCanvas function calls resetUIForDrawer() initially
     function showCanvas() {
       resetUIForDrawer(); // Set initial UI state for the current drawer
-      setup();
+      setup(); //calls setup function for canvas etc
     }
 
     // Adjust the "Drawer" listener to update the drawer and UI accordingly
@@ -513,11 +494,11 @@
 
 //Send room create request to server
     function createRoom() {
-      const roomName = document.getElementById("roomNameCreate").value;
-      const privsettings = document.getElementById("privsettings").value;
-      socket.emit('createRoom', roomName, privsettings);
+      const roomName = document.getElementById("roomNameCreate").value; // uses the html element to create room sending this request to the server 
+      const privsettings = document.getElementById("privsettings").value; // asks the server to set the privacy as intended 
+      socket.emit('createRoom', roomName, privsettings); //emits this
       socket.on("Drawer", function(name){
-        drawer = name
+        drawer = name // assigns drawer locally when received
       })
     }
 // Get scores from server and display in table on interface, which is toggled
@@ -538,6 +519,7 @@
       }
     socket.on('highScores', function(t) {
       document.getElementById("table").innerHTML = t;
+      // when the table is received, shown as t in the HTML, uses the tabulate to display
 
     });
 
@@ -563,7 +545,7 @@
     function joinRandom() {
       socket.emit('joinRandom');
     }
-// Room created/joined by server - feedback on client, room creation & join
+// Room created/joined by server - feedback on client, canvas shown 
     socket.on("createRoomSuccess", function (roomName) {
       currentRoom = roomName;
       showCanvas();
@@ -615,7 +597,7 @@
       var cli = document.getElementById('cli');
       var output = document.getElementById('output');
 
-      if (e.key === "Enter") {
+      if (e.key === "Enter") { // user can input by pressing enter
         let command = cli.textContent; 
         cli.innerHTML = "";
         newmsg(command);
@@ -625,14 +607,14 @@
     }
 //Checking the guess, send to server
     function checkGuess(e) {
-      var cli = document.getElementById('cli2');
+      var cli = document.getElementById('cli2'); //html elements assigned to as variables
       var output = document.getElementById('output2');
 
-      if (e.key === "Enter") {
+      if (e.key === "Enter") { // user can input by pressing enter
         let command = cli.textContent; 
         cli.innerHTML = "";
         tme = document.getElementById("counter").innerHTML; // Get the innerHTML of the counter element
-        newguess(command, tme); 
+        newguess(command, tme); //sends guess and time - used for scoring if correct
         e.preventDefault();
         console.log("ready to send1")
       }
@@ -721,9 +703,9 @@
 // outputting guess into interface
     function outputGuess2(txt) {
       var output = document.getElementById("output2")
-      let newPara = document.createElement("p"); // Changed to a regular "p" element
+      let newPara = document.createElement("p"); 
       newPara.innerHTML = txt;
-      output.appendChild(newPara);
+      output.appendChild(newPara); // appends it to the interface 
       newPara.scrollIntoView();
     }
 
@@ -748,7 +730,7 @@
     let drawer = ''; // Variable to store the current drawer's name
 
     socket.on("Drawer", function(name) {
-      clearTimeout(timerId)
+      clearTimeout(timerId) //clears timer ready for next game 
       drawer = name; // Update drawer name whenever it changes
     });
 
@@ -762,7 +744,7 @@
       if (mouseIsPressed) {
         stroke(clrpen);         // Use current pen color
         strokeWeight(wht);      // Use current pen width
-        line(pmouseX, pmouseY, mouseX, mouseY);
+        line(pmouseX, pmouseY, mouseX, mouseY); //drawing on canvas as a line P5 
 
         // Emit the drawing data to other players
         socket.emit('newCo', {
@@ -789,7 +771,7 @@
       wht = width;
     }
 
-// receive annotations
+// receive annotations and draw on canvas
     socket.on("coord", function (data) {
       stroke(data.color);
       strokeWeight(data.weight);
